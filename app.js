@@ -88,7 +88,7 @@ function trail() {
   addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(walk); } }, { passive: true });
 }
 
-fetch('resume.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+fetch('resume.json?v=4').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   $('about-body').innerHTML = about(d);
   $('system').innerHTML = list(d.products, world);
   $('experience-body').innerHTML = experience(d);

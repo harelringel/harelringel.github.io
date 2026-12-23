@@ -20,20 +20,20 @@
   },
   "products": [
     {
-      "id": "golana",
-      "name": "Golana",
-      "status": "Live",
-      "description": "A travel map of the Golan Heights, in Hebrew and English. Find a spring, a trail or a winery, check the weather, and get a day plan with up to four stops.",
-      "link": "https://golana.app/en/",
-      "action": "Open the map"
-    },
-    {
       "id": "nemala",
       "name": "Nemala",
       "status": "Live",
       "description": "Automations for small businesses in Israel. They answer customers, send invoices and remind people of appointments, in the tools the business already uses.",
       "link": "https://nemala.xyz/en",
       "action": "Visit Nemala"
+    },
+    {
+      "id": "golana",
+      "name": "Golana",
+      "status": "Live",
+      "description": "A travel map of the Golan Heights, in Hebrew and English. Find a spring, a trail or a winery, check the weather, and get a day plan with up to four stops.",
+      "link": "https://golana.app/en/",
+      "action": "Open the map"
     },
     {
       "id": "agent",

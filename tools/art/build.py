@@ -100,18 +100,13 @@ def alive():
             for y in ys: f[y-2,x]=a[y,x]
         return f
     # arms: full pictures of everything in this box, so a raised arm also shows what was behind it
-    B=(18,26,106,122); box=(X>=B[0])&(X<B[2])&(Y>=B[1])&(Y<B[3]); rest=a.copy(); rest[ant|st]=0; rest[~box]=0
+    B=(18,20,106,122); box=(X>=B[0])&(X<B[2])&(Y>=B[1])&(Y<B[3]); rest=a.copy(); rest[ant|st]=0; rest[~box]=0
     over=lambda base,top:np.where(top[...,3:]>0,top,base)
     BLUE,LIGHT,SHADE,LINE=(104,148,168,255),(122,168,186,255),(78,112,138,255),(48,54,80,255)
     def limb(f,p,q,r,r2=None,open_end=False):   # a tapered, outlined and shaded tube from p to q
         r2=r if r2 is None else r2; dx,dy=q[0]-p[0],q[1]-p[1]; t=np.clip(((X-p[0])*dx+(Y-p[1])*dy)/(dx*dx+dy*dy),0,1)
         ox,oy=X-p[0]-t*dx,Y-p[1]-t*dy; dist=np.hypot(ox,oy)-(r+(r2-r)*t); side=-.6*ox-.8*oy
         f[(dist<=1)&(f[...,3]>=0)]=LINE; f[dist<=0]=BLUE; f[(dist<=0)&(side<-r*.35)]=SHADE; f[(dist<=0)&(side>r*.45)]=LIGHT
-    def open_hand(f,cx,cy,deg):
-        import math
-        at=lambda d,l:(cx+l*math.sin(math.radians(deg+d)),cy-l*math.cos(math.radians(deg+d)))
-        for d,l in((-66,7.5),(-27,10),(-3,11),(21,10)): limb(f,at(d,2),at(d,l),1.25,1.1)
-        q=np.hypot(X-cx,Y-cy); f[(q<=4.6)&(q>3.7)&(Y>cy)]=LINE; f[q<=3.8]=BLUE; f[(q<=3.8)&(X+Y>cx+cy+2.6)]=SHADE
     mug=on&(X>=60)&(X<=75)&(Y>=99)&(Y<=116); grip=on&(X>=46)&(X<=61)&(Y>=104)&(Y<=116)&((b>r+4)|((lum<75)&(b>=r)))|(on&(X>=56)&(X<=61)&(Y>=102)&(Y<=106))
     def sip(dx,dy):
         f=rest.copy()
@@ -129,15 +124,44 @@ def alive():
         for m in(mug,grip):
             ys,xs=np.where(m); f[ys+dy,xs+dx]=a[ys,xs]
         return f
-    def wave(elbow,hand,deg):
-        f=rest.copy(); f[(X>=77)&(X<=101)&(Y>=92)&(Y<=98)]=0
+    # the glasses come off: bare is the face without them, specs is the frame alone
+    eye=((X>=31)&(X<50)&(Y>=46)&(Y<63)|(X>=59)&(X<76)&(Y>=45)&(Y<62))&((lum>150)|(r>b+14))
+    for _ in range(2):                           # close pinholes inside the eyes
+        p=np.pad(eye,1); eye=eye|((p[1:-1,:-2].astype(int)+p[1:-1,2:]+p[:-2,1:-1]+p[2:,1:-1])>=3)
+    grow=lambda m:m|np.roll(m,1,0)|np.roll(m,-1,0)|np.roll(m,1,1)|np.roll(m,-1,1)
+    eye=eye&(sum(np.roll(eye,q,c).astype(int) for q in(1,-1) for c in(0,1))>=3)   # and drop stray corners
+    lens=(X>=28)&(X<=78)&(Y>=44)&(Y<=64); nose=(X>=52)&(X<=56)&(Y>=58)
+    specs=lens&on&~eye&~nose&(lum<82); temple=on&(X>=18)&(X<=29)&(Y>=50)&(Y<=52); skin3=(104,148,168,255)
+    bare=rest.copy(); wipe=(lens&~eye&~nose&((lum<128)|(b<r+40)))|((X>=20)&(X<=28)&(Y>=49)&(Y<=52))
+    side=np.interp(Y,[44,54,64],[63,67,68]); bare[wipe&(X<side)]=skin3; bare[wipe&(X>=side)]=LINE; bare[lens&~eye&(X>=side+1)]=0
+    rim=grow(eye)&~eye; bare[rim]=LINE; bare[rim&(X<side)]=SHADE
+    def lifted(f):                               # the typing hand has left the keyboard
+        f=f.copy(); f[(X>=77)&(X<=101)&(Y>=92)&(Y<=98)]=0
         for y in range(92,99): f[y,84:98]=a[91,84:98]
         f[98,84:98]=(74,40,42,255)
         for y in range(99,104):
             for x in range(76,102): f[y,x]=a[99,104+x%10] if y<101 else a[y+3,x]
-        limb(f,elbow,hand,2.8,2.3); open_hand(f,hand[0]+(hand[0]-elbow[0])*.12,hand[1]+(hand[1]-elbow[1])*.12,deg)
-        f[mug]=a[mug]; return f
-    arms=[rest,over(rest,tap(92,102)),over(rest,tap(82,92)),sip(-7,-13),sip(-14,-26),wave((75,100),(86,82),14),wave((75,100),(86,68),-12),wave((75,100),(89,68),22)]
+        return f
+    def put_specs(f,dx,dy,glass=False):
+        if glass:
+            for y,x in zip(*np.where(eye)):
+                q=f[y+dy,x+dx]; f[y+dy,x+dx]=[*(q[:3]*.65+np.array((165,211,230))*.35),255] if q[3] else (165,211,230,80)
+        ys,xs=np.where(specs if glass else specs|temple); f[ys+dy,xs+dx]=a[ys,xs]
+    def fist(f,x,y,tips):                        # a palm with fingers that end at the given points
+        for t in tips: limb(f,(x,y),t,1.9,1.5)
+        limb(f,(x,y),(x+.1,y+1),4.4)
+    def forearm(f,elbow,wrist): limb(f,(70,98),elbow,2.6,2.8); limb(f,elbow,wrist,2.8,2.3); f[mug]=a[mug]
+    def adjust(up):
+        f=lifted(bare if up else rest); up and put_specs(f,0,-up); forearm(f,(84,95),(84,64-up)); fist(f,84,59-up,[(77,53-up),(76,57-up),(77,61-up)]); return f
+    def off():
+        f=lifted(bare); f[(X>=62)&(X<=79)&(Y>=74)&(Y<=90)&(lum>165)]=0
+        forearm(f,(80,100),(90,100)); put_specs(f,22,30,True); fist(f,93,98,[(88,93),(92,91),(96,92)]); return f
+    def scratch(k):
+        f=lifted(rest); iris=eye&(lum<140)&((X>=39)&(X<=46)&(Y>=48)&(Y<=60)|(X>=61)&(X<=68)&(Y>=48)&(Y<=58)); f[eye&(b<r+15)&(lum<205)]=(254,240,211,255)
+        ys,xs=np.where(iris); ok=eye[ys-3,xs+1]; f[ys[ok]-3,xs[ok]+1]=a[ys[ok],xs[ok]]
+        m=(X>=37)&(X<=58)&(Y>=66)&(Y<=77)&((r>b-12)|(lum<122)); f[m]=skin3; f[72,46:54]=LINE; f[71,54]=LINE
+        forearm(f,(87,93),(82,46)); limb(f,(82,46),(71,34),2.5); fist(f,66+k*.7,31,[(57+k,26),(55+k,30),(56+k,34),(59+k,37)]); return f
+    arms=[rest,over(rest,tap(92,102)),over(rest,tap(82,92)),sip(-7,-13),sip(-14,-26),adjust(2),adjust(0),off(),scratch(0),scratch(3)]
     sheet('arms',B,arms)
     a[ant|st|box]=0; Image.fromarray(a.astype('uint8')).quantize(96,method=Image.Quantize.FASTOCTREE).save(OUT/'nemala-body.png',optimize=True)
 
@@ -216,7 +240,7 @@ def screens(w,h):
     i,d=new('#1a2b4a') # Nemala: a task list ticking itself off
     for n in range(4):
         y=5+n*5; d.rectangle((5,y,7,y+2),fill=hx('#a3c052' if n<3 else '#47618a')); d.line((11,y+1,(26,22,27,20)[n],y+1),fill=hx('#fef0d3' if n<3 else '#6ba9cc'))
-    strip.append(i)
+    strip.insert(0,i)
     i,d=new('#17233f') # NemalaAgent: a chat answered at night
     d.rectangle((4,5,20,11),fill=hx('#fef0d3')); d.point((4,12),fill=hx('#fef0d3')); d.line((7,8,17,8),fill=hx('#8a7f6d'))
     d.rectangle((13,15,w-5,21),fill=hx('#6ba9cc')); d.point((w-5,22),fill=hx('#6ba9cc')); d.line((16,18,w-9,18),fill=hx('#17233f')); strip.append(i)
@@ -226,7 +250,7 @@ def screens(w,h):
     s=Image.new('RGB',(w,h*len(strip)))
     for n,f in enumerate(strip):
         a=np.asarray(f).copy()
-        if n: a[::3]=(a[::3]*.86).astype('uint8')
+        if n!=1: a[::3]=(a[::3]*.86).astype('uint8')
         s.paste(Image.fromarray(a),(0,n*h))
     s.save(OUT/'screens.png',optimize=True)
 def ant():
