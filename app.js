@@ -62,10 +62,10 @@ function monitor(ps) {
 
 // Lofi for the desk: silent, and not downloaded, until someone asks for it. PAD and LOOP match tools/music/build.py.
 function music() {
-  const b = $('music'), PAD = .25, LOOP = 51.2;
+  const b = $('music'), PAD = .25, LOOP = 64;
   let ctx, gain, ready, on = false;
   const load = async () => {
-    const r = await fetch('assets/lofi.mp3?v=1');
+    const r = await fetch('assets/lofi.mp3?v=2');
     if (!r.ok) throw new Error(r.status);
     const s = ctx.createBufferSource();
     s.buffer = await ctx.decodeAudioData(await r.arrayBuffer());
