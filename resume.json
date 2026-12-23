@@ -1,91 +1,91 @@
 {
   "name": "Harel Ringel",
-  "title": "Founder of Nemala",
-  "photo": "assets/harel.jpg",
+  "title": "Project Manager",
+  "photo": "photo.jpg",
   "contact": {
     "email": "harelringel@gmail.com",
     "linkedin": "https://www.linkedin.com/in/harel-ringel",
-    "github": "https://github.com/harelringel",
-    "nemala": "https://nemala.xyz/en"
+    "github": "https://github.com/harelringel"
   },
-  "profile": [
-    "I take work that repeats and make it run by itself. It started in 2020, when I was a data analyst writing scripts to save my team time. Today it is Nemala, the studio I founded. Nemala is Hebrew for ant.",
-    "Before all that I spent five years in the Armored Corps and finished as a deputy company commander. I studied economics, and I volunteered as a financial advisor for families. My working rule has stayed the same: less is more."
-  ],
+  "profile": "Experienced Project Manager with a focus on data-driven decision making and process automation. Skilled in managing multiple projects under pressure while motivating teams to deliver excellent results. Strong technical background in Python, SQL, and automation tools. Committed to continuous improvement and efficiency. Master in prioritizing – Less is More.",
   "skills": {
-    "Automation": "n8n, Make, WhatsApp Business, UiPath, VBA",
-    "Code": "Python, SQL, JavaScript, TypeScript, R",
-    "AI": "Claude Code, chat agents",
-    "Languages": "Hebrew (native), English (fluent), Arabic (basic)"
+    "programming": [
+      "Python",
+      "SQL",
+      "VBA",
+      "R",
+      "RPA (UiPath)",
+      "Git",
+      "Linux"
+    ],
+    "concepts": [
+      "ETL",
+      "Data Structures & Modeling"
+    ],
+    "languages": {
+      "Hebrew": "Native",
+      "English": "Fluent",
+      "Arabic": "Basic"
+    }
   },
-  "products": [
+  "projects": [
     {
-      "id": "nemala",
-      "name": "Nemala",
-      "status": "Live",
-      "description": "Automations for small businesses in Israel. They answer customers, send invoices and remind people of appointments, in the tools the business already uses.",
-      "link": "https://nemala.xyz/en",
-      "action": "Visit Nemala"
+      "name": "TaxMaster",
+      "description": "Automated tax calculation and optimization tool for individual and corporate tax planning. Built with Python and Excel integration.",
+      "link": "https://github.com/harelringel/TaxMaster",
+      "technologies": ["Python", "Excel", "VBA"]
     },
     {
-      "id": "golana",
-      "name": "Golana",
-      "status": "Live",
-      "description": "A travel map of the Golan Heights, in Hebrew and English. Find a spring, a trail or a winery, check the weather, and get a day plan with up to four stops.",
-      "link": "https://golana.app/en/",
-      "action": "Open the map"
+      "name": "EsopMaster",
+      "description": "ESOP (Employee Stock Ownership Plan) management system for tracking vesting schedules, valuations, and tax implications.",
+      "link": "https://github.com/harelringel/EsopMaster",
+      "technologies": ["Python", "SQL", "Excel"]
     },
     {
-      "id": "agent",
-      "name": "NemalaAgent",
-      "status": "In development",
-      "description": "An AI agent that answers a business's customers on WhatsApp and books their appointments. It follows the owner's rules and asks before anything sensitive.",
-      "link": "https://nemala.xyz/en/products",
-      "action": "See how it will work"
+      "name": "PayrollOptimizer",
+      "description": "Intelligent payroll calculation system with automated compliance checks and optimization algorithms for cost-effective compensation structures.",
+      "link": "https://github.com/harelringel/PayrollOptimizer",
+      "technologies": ["Python", "SQL", "VBA"]
     },
     {
-      "id": "foyer",
-      "name": "Foyer",
-      "status": "Preview",
-      "description": "A walk through a home for sale, in 3D, in the browser. Each tour is built from the floor plan and photos, so buyers can look around before they visit.",
-      "link": "https://nemala.xyz/en/products",
-      "action": "Read about Foyer"
+      "name": "CompensationAnalyzer",
+      "description": "Comprehensive tool for analyzing total compensation packages including salary, bonuses, equity, and benefits with market benchmarking.",
+      "link": "https://github.com/harelringel/CompensationAnalyzer",
+      "technologies": ["Python", "Excel", "Power BI"]
+    },
+    {
+      "name": "BudgetForecaster",
+      "description": "Advanced budget forecasting and variance analysis tool using historical data and predictive modeling for accurate financial planning.",
+      "link": "https://github.com/harelringel/BudgetForecaster",
+      "technologies": ["Python", "R", "SQL"]
     }
   ],
   "experience": [
     {
-      "title": "Founder and builder",
-      "company": "Nemala",
-      "period": "Now",
-      "achievements": [
-        "Build automations for small businesses, from defining the problem to handing over a working system.",
-        "Created Golana, and now developing NemalaAgent and Foyer."
-      ]
-    },
-    {
-      "title": "Project manager",
-      "company": "Finance consulting firm",
+      "title": "Project Manager",
+      "company": "Kpi Finance",
       "period": "2022 - Present",
       "achievements": [
-        "Built a custom project management platform in Excel VBA and JavaScript, which improved how projects are assigned.",
-        "Standardized how projects launch, saving more than 2 hours on each one."
+        "Increased total service hours by automating launch and delivery processes and creating a reusable procedure and main repository, contributing to a significant revenue boost.",
+        "Developed a customized project management platform using Excel VBA and JS, optimizing project allocation and enhancing overall team efficiency.",
+        "Standardized and modernized project launch methods, saving over 2 hours per project."
       ]
     },
     {
-      "title": "Data analyst",
-      "company": "Finance consulting firm",
+      "title": "Data Analyst",
+      "company": "Kpi Finance",
       "period": "2020 - 2022",
       "achievements": [
-        "Built databases and dashboards that informed strategic decisions.",
-        "Automated manual work with SQL, Python and VBA, saving more than 4 hours a week."
+        "Built databases and created dashboards for BI purposes, providing actionable insights that informed strategic decisions.",
+        "Developed tools using VBA, SQL, Python, and Excel for automating manual tasks, resulting in a time savings of over 4 hours per week."
       ]
     },
     {
-      "title": "Deputy company commander, captain (res.)",
-      "company": "Armored Corps, IDF",
+      "title": "Deputy company commander in the Armored Corps, Captain (res.)",
+      "company": "IDF",
       "period": "2014 - 2019",
       "achievements": [
-        "Graduated with honors in several roles, including outstanding at battalion and divisional level."
+        "Graduated with honors in multiple roles, including Outstanding Battalion and Divisional Outstanding."
       ]
     }
   ],
@@ -98,18 +98,18 @@
   ],
   "social": [
     {
-      "role": "Financial advisor",
-      "organization": "Paamonim, a non-profit",
+      "role": "Financial Advisor",
+      "organization": "Paamonim (non-profit organization)",
       "period": "2020 - 2024"
     },
     {
-      "role": "Monitoring antisemitic content online",
-      "organization": "FOA",
+      "role": "FOA - Monitoring antisemitic content on the Internet",
+      "organization": "",
       "period": "2019 - 2022"
     },
     {
-      "role": "Helping families who immigrated from South Africa",
-      "organization": "Telfed",
+      "role": "Telfed - Assistance to families who immigrated from South Africa",
+      "organization": "",
       "period": "2019 - 2020"
     }
   ]
