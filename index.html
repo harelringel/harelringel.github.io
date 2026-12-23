@@ -1,59 +1,69 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Harel Ringel - Project Manager with expertise in data-driven decision making, automation, and team leadership">
-    <meta name="keywords" content="Project Manager, Data Analyst, Python, SQL, VBA, Portfolio">
-    <meta name="author" content="Harel Ringel">
-    
-    <!-- Open Graph / Social Media Meta Tags -->
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="Harel Ringel - Project Manager">
-    <meta property="og:description" content="Expert Project Manager with technical skills in Python, SQL, and automation">
-    <meta property="og:image" content="">
-    <meta property="og:url" content="https://harelringel.github.io">
-    
-    <title>Harel Ringel - Project Manager</title>
-    
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
-    
-    <!-- Stylesheet -->
-    <link rel="stylesheet" href="styles.css">
-    
-    <!-- Google Analytics - Placeholder -->
-    <!--
-    <script async src="https://www.googletagmanager.com/gtag/js?id=GA_MEASUREMENT_ID"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'GA_MEASUREMENT_ID');
-    </script>
-    -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harel Ringel, founder of Nemala</title>
+<meta name="claude:search" content="Personal site of a founder and builder, drawn as pixel-art space. A blue ant works at an old computer on a cream moon; products are planets joined by an ant trail, and work experience sits on a red planet. Visitors read the story, open the products and find contact links.">
+<meta name="description" content="Harel Ringel, founder of Nemala. Maker of Golana, a travel map of the Golan Heights, Foyer, 3D home tours, and automations for small businesses.">
+<meta name="author" content="Harel Ringel">
+<meta name="theme-color" content="#0e1424">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Harel Ringel, founder of Nemala">
+<meta property="og:description" content="I build things for the Golan, for homes and for small businesses.">
+<meta property="og:image" content="https://harelringel.github.io/assets/og.png">
+<meta property="og:url" content="https://harelringel.github.io">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.png">
+<link rel="preload" href="assets/jersey-10.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <!-- Header Section -->
-    <header id="header">
-        <!-- Will be populated by JavaScript -->
-    </header>
-    
-    <!-- Main Content -->
-    <main id="content">
-        <!-- Will be populated by JavaScript -->
-    </main>
-    
-    <!-- Footer -->
-    <footer>
-        <p>&copy; <span id="current-year"></span> All rights reserved.</p>
-    </footer>
-    
-    <!-- JavaScript -->
-    <script src="app.js"></script>
-    <script>
-        // Set current year in footer
-        document.getElementById('current-year').textContent = new Date().getFullYear();
-    </script>
+<a class="skip" href="#about">Skip to content</a>
+
+<header class="hero" id="top">
+  <nav aria-label="Main">
+    <a class="home" href="#top"><img src="assets/icon.png" alt="" width="40" height="40">Harel Ringel</a>
+    <div><a href="#about">About</a><a href="#products">Products</a><a href="#experience">Experience</a><a href="#contact">Contact</a></div>
+  </nav>
+  <div class="stage">
+    <div class="intro">
+      <h1>Harel Ringel</h1>
+      <p class="lead">I build things for the Golan, for homes and for small businesses.</p>
+      <p>I'm the founder of Nemala, a small studio in Israel named after the ant at the desk.</p>
+      <p class="actions"><a class="btn" href="#products">See the products</a><a class="quiet" href="#contact">Say hello</a></p>
+    </div>
+    <div class="desk">
+      <div class="screen" id="screen"></div>
+      <img src="assets/nemala-desk.png" width="177" height="171" alt="Nemala, a blue pixel-art ant in a backwards cap and glasses, holding coffee at an old computer on the surface of a moon">
+      <button id="channel" type="button" aria-label="Show the next product on the monitor"></button>
+    </div>
+  </div>
+  <div class="edge moon-top"></div>
+</header>
+
+<main>
+  <section class="moon" id="about">
+    <p class="now">On the monitor: <a id="now" href="https://golana.app/en/">Golana</a></p>
+    <div class="wrap" id="about-body"></div>
+  </section>
+  <div class="edge moon-bottom"></div>
+
+  <section class="space" id="products">
+    <div class="wrap">
+      <h2>Products</h2>
+      <div class="system" id="system"></div>
+    </div>
+  </section>
+
+  <div class="edge red-top"></div>
+  <section class="red" id="experience"><div class="wrap" id="experience-body"></div></section>
+  <div class="edge red-bottom"></div>
+</main>
+
+<footer class="space" id="contact"><div class="wrap" id="contact-body"></div></footer>
+
+<noscript><p class="wrap">This page needs JavaScript. You can find me at <a href="https://www.linkedin.com/in/harel-ringel">LinkedIn</a>.</p></noscript>
+<script src="app.js"></script>
 </body>
 </html>

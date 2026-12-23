@@ -1,0 +1,151 @@
+"""Draws every pixel-art asset of the site. Run: python tools/art/build.py  (needs pillow, numpy)"""
+from pathlib import Path
+from collections import deque
+import numpy as np
+from PIL import Image, ImageDraw
+HERE=Path(__file__).parent; OUT=HERE.parent.parent/'assets'
+hx=lambda s:tuple(int(s[i:i+2],16) for i in (1,3,5))
+BAYER=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16-.47
+
+# ---------- Nemala at the desk: resample to its real pixel grid, cut out the background ----------
+def nemala():
+    a=np.asarray(Image.open(HERE/'nemala-desk-source.png').convert('RGB')).astype(int); H,W,_=a.shape
+    px,py=3.397,3.534; nx,ny=int(W/px),int(H/py); s=np.zeros((ny,nx,3),int)
+    for j in range(ny):
+        for i in range(nx):
+            y,x=int((j+.5)*py),int((i+.5)*px); s[j,i]=np.median(a[max(0,y-1):y+1,max(0,x-1):x+1].reshape(-1,3),axis=0)
+    gone=np.zeros((ny,nx),bool)
+    def flood(seeds,col,tol,ymin=0):
+        d=np.abs(s-np.array(col)).sum(2); q=deque(seeds); seen=np.zeros_like(gone)
+        while q:
+            j,i=q.popleft()
+            if not(ymin<=j<ny and 0<=i<nx) or seen[j,i] or (d[j,i]>tol and not gone[j,i]): continue
+            seen[j,i]=True; gone[j,i]=True; q.extend([(j+1,i),(j-1,i),(j,i+1),(j,i-1)])
+    cream=(253,240,211); gone[:9]=True; gone[:,:50]=True; gone[:,232:]=True; gone[186:]=True
+    flood([(0,0)],cream,30)
+    holes=[(142,167),(150,170),(156,146),(146,150),(148,194),(157,76),(157,100),(132,69),(107,164),(109,197),(155,118)]
+    d=np.abs(s-np.array(cream)).sum(2)
+    for y,x in holes:                                   # snap each seed to the nearest background pixel
+        c=[(abs(yy-y)+abs(xx-x),yy,xx) for yy in range(y-5,y+6) for xx in range(x-5,x+6) if d[yy,xx]<25]
+        if c: flood([min(c)[1:]],cream,30)
+    sh=(231,209,173); ds=np.abs(s-np.array(sh)).sum(2)  # the painted floor shadow
+    flood([(y,x) for y in range(160,186) for x in range(58,228) if ds[y,x]<24 and not(108<x<148 and y<183)],sh,34,150)
+    lum=s.sum(2)/3
+    for _ in range(2):                                  # pale fringe left by the old background
+        n=np.zeros_like(gone); n[1:]|=gone[:-1]; n[:-1]|=gone[1:]; n[:,1:]|=gone[:,:-1]; n[:,:-1]|=gone[:,1:]
+        keep=np.zeros_like(gone); keep[60:128,153:226]=True; keep[90:112,112:130]=True; keep[165:184,109:148]=True; keep[112:130,126:186]=True
+        gone|=n&(lum>150)&~keep; gone|=n&keep&(d<44)&(np.arange(ny)[:,None]<128)&~((np.arange(ny)[:,None]>=88)&(np.arange(nx)<131))
+    r,g,b=s[...,0],s[...,1],s[...,2]
+    box=np.zeros_like(gone); box[65:97,159:194]=True
+    yy,xx=np.mgrid[:ny,:nx]
+    scr=box&(((g>r+8)&(g>b+20))|((yy>67)&(yy<95)&(xx>161)&(xx<191)))
+    im=np.dstack([s,np.where(gone,0,255)]).astype('uint8')
+    ys,xs=np.where(~gone); x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1
+    sy,sx=np.where(scr); S=(sx.min(),sy.min(),sx.max()+1,sy.max()+1)
+    Image.fromarray(im[S[1]:S[3],S[0]:S[2]]).convert('RGB').save(HERE/'screen-golana.png')
+    im[scr]=0; Image.fromarray(im[y0:y1,x0:x1]).quantize(96,method=Image.Quantize.FASTOCTREE).save(OUT/'nemala-desk.png',optimize=True)
+    im2=np.dstack([s,np.where(gone,0,255)]).astype('uint8')
+    print('sprite',x1-x0,y1-y0,'screen at',S[0]-x0,S[1]-y0,'size',S[2]-S[0],S[3]-S[1])
+    head=Image.fromarray(im2[10:98,50:134]); fav=Image.new('RGBA',(96,96),hx('#fef0d3')+(255,)); fav.alpha_composite(head,(6,6)); fav.save(HERE/'head.png')
+    fav.resize((192,192),0).save(OUT/'icon.png',optimize=True)
+    return S[2]-S[0],S[3]-S[1]
+
+# ---------- planets ----------
+def noise(x,y,z,seed):
+    r=np.random.RandomState(seed); g=r.rand(17,17,17)
+    def n(x,y,z):
+        xi,yi,zi=[np.floor(v).astype(int) for v in(x,y,z)]; f=lambda t:t*t*(3-2*t); u,v,w=f(x-xi),f(y-yi),f(z-zi); o=0
+        for a in(0,1):
+            for b in(0,1):
+                for c in(0,1): o=o+g[(xi+a)%17,(yi+b)%17,(zi+c)%17]*(u if a else 1-u)*(v if b else 1-v)*(w if c else 1-w)
+        return o
+    return .6*n(x,y,z)+.3*n(2*x+3,2*y,2*z)+.1*n(4*x,4*y+5,4*z)
+def sphere(r,mat,seed,ring=None):
+    m=int(r*(1.0 if ring else 0))+2; w=2*r+2*m; h=2*r+4; Y,X=np.mgrid[:h,:w]; x=(X-w/2+.5)/r; y=(Y-h/2+.5)/r
+    q=x*x+y*y; z=np.sqrt(np.clip(1-q,0,1)); im=np.zeros((h,w,4),'uint8')
+    l=np.clip(-.52*x-.55*y+.65*z,0,1); lvl=np.clip(4.2*l+.35+BAYER[Y%4,X%4]*.9,0,3.99).astype(int)
+    a=.45; ca,sa=np.cos(a),np.sin(a); xr,yr=x*ca+y*sa,-x*sa+y*ca
+    ramps,idx=mat(xr,yr,z,lambda s,o=0:noise(xr*s+8,yr*s+8,z*s+8,seed+o)); R=np.array([[hx(c) for c in p] for p in ramps])
+    im[...,:3]=R[idx,lvl]; im[...,3]=np.where(q<=1,255,0)
+    if ring:
+        t=-.32; rx,ry=x*np.cos(t)-y*np.sin(t),x*np.sin(t)+y*np.cos(t); rr=np.sqrt(rx*rx+(ry/.26)**2)
+        on=(rr>1.38)&(rr<1.86)&~((rr>1.58)&(rr<1.66)); front=on&((ry>0)|(q>1)); c=np.array([hx(c) for c in ring])
+        im[front]=np.concatenate([c[((rr>1.6).astype(int))][front],np.full((front.sum(),1),255)],1)
+    return Image.fromarray(im)
+def m_nemala(x,y,z,n): # hat navy seas, blue land, anthill dots
+    v=n(2.6); return [['#16203c','#26406a','#3a6c96','#5b97bf'],['#24466b','#3f7ba6','#6ba9cc','#a5d3e6'],['#4a2325','#7a3533','#a5524a','#c9745f']],np.where(v>.6,2,np.where(v>.47,1,0))
+def m_golana(x,y,z,n): # green highlands, basalt, water, snow on top
+    v=n(2.4); i=np.where(v>.57,1,0); i=np.where(v<.4,2,i); i=np.where(y<-.72+.35*(n(5,3)-.5),3,i)
+    return [['#24391f','#3f6229','#6d9438','#a3c052'],['#38281f','#5c4430','#8a6a44','#b8935e'],['#1c3550','#2f5f86','#4e90b5','#8cc4d8'],['#7f94a8','#b4c6d2','#e4edee','#ffffff']],i
+def m_foyer(x,y,z,n): # terracotta city blocks
+    u=np.floor((x+2)*7).astype(int); v=np.floor((y+2)*7).astype(int); h=((u*7+v*13)%5); g=(((x+2)*7)%1<.2)|(((y+2)*7)%1<.2)
+    return [['#43201c','#77392a','#b5603c','#de8f5c'],['#5a3428','#94614a','#d0a27c','#f3d5ab'],['#2c1719','#4e2622','#7a3d2f','#a35a40']],np.where(g,2,np.where(h<2,1,0))
+def m_agent(x,y,z,n): # banded giant in the colours of Nemala's shirt
+    b=np.floor((y+.09*np.sin(x*5)+.1*(n(2)-.5))*6.5+20).astype(int)%3
+    return [['#421a1e','#6f2f30','#a5524a','#d98a72'],['#5a3428','#94614a','#d9b48a','#fbe3c0'],['#2f1420','#5a2527','#8a3f3c','#bd6a5a']],b
+def planets():
+    P={'golana':sphere(44,m_golana,5),'nemala':sphere(40,m_nemala,11),'foyer':sphere(34,m_foyer,2),'agent':sphere(30,m_agent,4,['#a5d3e6','#4f84a8'])}
+    for k,p in P.items(): p.save(OUT/f'planet-{k}.png',optimize=True); print(k,p.size)
+
+# ---------- horizons: the curved edge of a world, top or bottom ----------
+def horizon(name,ramp,seed,flip=False,w=1100,h=88,R=3200):
+    r=np.random.RandomState(seed); Y,X=np.mgrid[:h,:w]; top=5.99+((X-w/2)**2)/(2*R); dep=Y-top; c=[np.array(hx(v)) for v in ramp]
+    f=np.where(dep<2,0,1)+0.0; im=np.zeros((h,w,4),'uint8'); im[dep>=0]=np.append(c[1],255)
+    band=(dep>=0)&(dep<2); im[band]=np.append(c[0 if not flip else 3],255)
+    if flip:
+        for t,k in((5,3),(11,2)):
+            m=(dep>=0)&(dep+BAYER[Y%4,X%4]*5<t)&(im[...,3]>0); im[m&(dep>=2)&(~((k==2)&(dep+BAYER[Y%4,X%4]*5<5)))]=np.append(c[k],255)
+    cr=[]
+    for _ in range(400):
+        x,rx=r.randint(20,w-20),r.choice([4,5,7,9,13,18]); y=int(6+(x-w/2)**2/(2*R)+r.randint(9,46)); ry=max(2,int(rx*.36))
+        if y+ry>h-8 or any(abs(x-a)<rx+b+10 and abs(y-d)<ry+e+4 for a,b,d,e in cr) or(not flip and abs(x-w/2-r.randint(0,1))<0): continue
+        cr.append((x,rx,y,ry)); q=((X-x+.5)/rx)**2+((Y-y+.5)/ry)**2; q2=((X-x+.5)/rx)**2+((Y-y-1.4)/ry)**2
+        im[q<=1]=np.append(c[2],255); im[(q<=1)&(q2>1)]=np.append(c[3],255); im[(q>1)&(((X-x+.5)/rx)**2+((Y-y-.8)/ry)**2<=1)]=np.append(c[0],255)
+        if len(cr)>34: break
+    i=Image.fromarray(im); i=i.transpose(Image.Transpose.FLIP_TOP_BOTTOM) if flip else i
+    i.quantize(8,method=Image.Quantize.FASTOCTREE).save(OUT/f'{name}.png',optimize=True)
+
+# ---------- stars tile ----------
+def stars():
+    for n,(size,count,seed) in {'stars-far':(320,120,1),'stars-near':(400,26,3)}.items():
+        r=np.random.RandomState(seed); im=Image.new('RGBA',(size,size)); p=im.load()
+        for _ in range(count):
+            x,y=r.randint(3,size-3,2); x,y=int(x),int(y)
+            if n=='stars-far': p[x,y]=[(110,130,165,255),(80,98,134,255),(150,168,196,255)][r.randint(3)]
+            else:
+                c=[(254,240,211),(165,211,230),(240,190,160)][r.randint(3)]; p[x,y]=c+(255,)
+                if r.rand()>.45:
+                    for dx,dy in((1,0),(-1,0),(0,1),(0,-1)): p[x+dx,y+dy]=c+(130,)
+        im.save(OUT/f'{n}.png',optimize=True)
+
+# ---------- what is on Nemala's monitor ----------
+def screens(w,h):
+    strip=[Image.open(HERE/'screen-golana.png')]
+    def new(bg): i=Image.new('RGB',(w,h),hx(bg)); return i,ImageDraw.Draw(i)
+    i,d=new('#1a2b4a') # Nemala: a task list ticking itself off
+    for n in range(4):
+        y=5+n*5; d.rectangle((5,y,7,y+2),fill=hx('#a3c052' if n<3 else '#47618a')); d.line((11,y+1,(26,22,27,20)[n],y+1),fill=hx('#fef0d3' if n<3 else '#6ba9cc'))
+    strip.append(i)
+    i,d=new('#17233f') # NemalaAgent: a chat answered at night
+    d.rectangle((4,5,20,11),fill=hx('#fef0d3')); d.point((4,12),fill=hx('#fef0d3')); d.line((7,8,17,8),fill=hx('#8a7f6d'))
+    d.rectangle((13,15,w-5,21),fill=hx('#6ba9cc')); d.point((w-5,22),fill=hx('#6ba9cc')); d.line((16,18,w-9,18),fill=hx('#17233f')); strip.append(i)
+    i,d=new('#e9c79b') # Foyer: a floor plan
+    k=hx('#5a2a26'); d.rectangle((4,4,w-6,h-6),outline=k,fill=hx('#fef0d3')); d.line((17,4,17,14),fill=k); d.line((4,18,12,18),fill=k); d.line((17,18,w-6,18),fill=k); d.line((17,18,17,h-6),fill=k)
+    d.rectangle((7,7,12,13),fill=hx('#6ba9cc')); d.rectangle((21,8,26,11),fill=hx('#b5603c')); d.rectangle((20,21,27,24),fill=hx('#6d9438')); strip.append(i)
+    s=Image.new('RGB',(w,h*len(strip)))
+    for n,f in enumerate(strip):
+        a=np.asarray(f).copy()
+        if n: a[::3]=(a[::3]*.86).astype('uint8')
+        s.paste(Image.fromarray(a),(0,n*h))
+    s.save(OUT/'screens.png',optimize=True)
+def ant():
+    rows=["..1....1...","...1..1....","22.333.44..","2222334444.","22.333.4494","..1.1.1.44.",".1..1..1..."]
+    c={'1':'#6ba9cc','2':'#3f7ba6','3':'#5b97bf','4':'#6ba9cc','9':'#fef0d3'}; i=Image.new('RGBA',(11,7))
+    for y,r in enumerate(rows):
+        for x,v in enumerate(r):
+            if v!='.': i.putpixel((x,y),hx(c[v])+(255,))
+    i.save(OUT/'ant.png')
+if __name__=='__main__':
+    sz=nemala(); screens(*sz); planets(); stars(); ant()
+    moon=['#fffaf0','#fef0d3','#ecd5a8','#c9a877']; red=['#a5524a','#6f2f30','#5a2527','#421a1e']
+    horizon('moon-top',moon,3); horizon('moon-bottom',moon,6,True); horizon('red-top',red,8); horizon('red-bottom',red,9,True)
