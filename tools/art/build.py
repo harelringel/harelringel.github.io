@@ -50,6 +50,58 @@ def nemala():
     fav.resize((192,192),0).save(OUT/'icon.png',optimize=True)
     return S[2]-S[0],S[3]-S[1]
 
+# ---------- Nemala alive: the body plus small sheets of frames, stacked top to bottom, frame 0 = at rest ----------
+def alive():
+    a=np.asarray(Image.open(OUT/'nemala-desk.png').convert('RGBA')).astype(int).copy(); h,w,_=a.shape; Y,X=np.mgrid[:h,:w]
+    on=a[...,3]>0; r,g,b=a[...,0],a[...,1],a[...,2]; lum=(r+g+b)/3; none=np.zeros_like(a)
+    def sheet(name,box,frames):
+        x0,y0,x1,y1=box; o=np.concatenate([f[y0:y1,x0:x1] for f in frames]).astype('uint8')
+        Image.fromarray(o).save(OUT/f'nemala-{name}.png',optimize=True); print(name,'at',(x0,y0),'frame',(x1-x0,y1-y0),'x',len(frames))
+    # antennae: everything above the cap; a twitch leans the rows further the higher they are
+    ant=on&(Y<25); left=ant&(X<54); right=ant&(X>=54)
+    def lean(m,amp):
+        f=none.copy()
+        for y in range(25):
+            s=int(round((24-y)/24*amp)); xs=np.where(m[y])[0]; f[y,xs+s]=a[y,xs]
+        return f
+    both=lambda l,q:np.where(l[...,3:]>0,l,q)
+    sheet('antennae',(26,0,88,25),[both(lean(left,0),lean(right,0)),both(lean(left,-3),lean(right,0)),both(lean(left,0),lean(right,3))])
+    # steam: the pale curls above the mug
+    st=on&(lum>165)&(X>=62)&(X<=75)&(Y>=75)&(Y<=87)
+    def drift(k):
+        f=none.copy()
+        for y,x in zip(*np.where(st)):
+            s=[0,1,-1][(k+y//4)%3] if k else 0; f[y,x+s]=a[y,x]
+        return f
+    sheet('steam',(58,74,80,89),[drift(0),drift(1),drift(2)])
+    # eyelids: skin over the inside of each lens, then a lash line
+    skin,edge,lash=(104,148,168,255),(78,112,134,255),(42,40,50,255)
+    def lids(closed):
+        f=none.copy()
+        for sy,sx,x0,x1,y0,y1 in((55,36,31,50,46,63),(55,71,59,76,45,62)):
+            inside=(X>=x0)&(X<x1)&(Y>=y0)&(Y<y1)&((lum>88)|(r>b+14)); seen=np.zeros_like(on); q=deque([(sy,sx)])
+            while q:
+                j,i=q.popleft()
+                if seen[j,i] or not inside[j,i]: continue
+                seen[j,i]=True; q.extend([(j+1,i),(j-1,i),(j,i+1),(j,i-1)])
+            ys=np.where(seen)[0]; top,bot=ys.min(),ys.max(); cut=bot-4 if closed else (top+bot)//2-1
+            f[seen&((Y<=cut)|closed)]=skin; f[seen&(Y==cut)]=lash if closed else edge
+            if closed: xs=np.where(seen[cut])[0]; f[cut,xs.min()]=skin; f[cut-1,xs.min()]=lash; f[cut,xs.max()]=skin; f[cut-1,xs.max()]=lash
+        return f
+    sheet('lids',(30,44,78,64),[none,lids(False),lids(True)])
+    # typing: two groups of fingers lift off the keys in turn
+    hand=on&(X>=80)&(X<=101)&(Y>=92)&(Y<=103)&((b>r+8)|((lum<80)&(b>=r)))
+    def tap(x0,x1):
+        f=none.copy()
+        for x in range(x0,x1):
+            ys=np.where(hand[:,x])[0]
+            if not len(ys): continue
+            for y in(ys.max(),ys.max()-1): f[y,x]=a[ys.max()+1+(ys.max()-y),x]
+            for y in ys: f[y-2,x]=a[y,x]
+        return f
+    sheet('hand',(78,88,104,106),[none,tap(92,102),tap(82,92)])
+    a[ant|st]=0; Image.fromarray(a.astype('uint8')).quantize(96,method=Image.Quantize.FASTOCTREE).save(OUT/'nemala-body.png',optimize=True)
+
 # ---------- planets ----------
 def noise(x,y,z,seed):
     r=np.random.RandomState(seed); g=r.rand(17,17,17)
@@ -146,6 +198,6 @@ def ant():
             if v!='.': i.putpixel((x,y),hx(c[v])+(255,))
     i.save(OUT/'ant.png')
 if __name__=='__main__':
-    sz=nemala(); screens(*sz); planets(); stars(); ant()
+    sz=nemala(); alive(); screens(*sz); planets(); stars(); ant()
     moon=['#fffaf0','#fef0d3','#ecd5a8','#c9a877']; red=['#a5524a','#6f2f30','#5a2527','#421a1e']
     horizon('moon-top',moon,3); horizon('moon-bottom',moon,6,True); horizon('red-top',red,8); horizon('red-bottom',red,9,True)

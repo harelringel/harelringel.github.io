@@ -31,11 +31,17 @@ def stars(w,h,n,seed,clear):  # clear = the box where text sits
         o.append(f'<path{cls} fill="{c}" d="M{x} {y}h2v2h-2z'+(f'm-2 0h2v2h-2zm4 0h2v2h-2zm-2-2h2v2h-2zm0 4h2v2h-2z' if big else '')+'"/>')
     return ''.join(o)
 def svg(w,h,label,body,css=''):
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{label}"><style>{CSS}{css}</style><clipPath id="r"><rect width="{w}" height="{h}" rx="14"/></clipPath><g clip-path="url(#r)"><rect width="{w}" height="{h}" fill="#0e1424"/>{body}</g></svg>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{label}"><style>{css}{CSS}</style><clipPath id="r"><rect width="{w}" height="{h}" rx="14"/></clipPath><g clip-path="url(#r)"><rect width="{w}" height="{h}" fill="#0e1424"/>{body}</g></svg>'
+# Nemala's moving layers: x, y, width, height, seconds, [(percent, frame)]. Same values as in styles.css
+LIVE={'antennae': (26, 0, 62, 25, 9, [(0, 0), (20, 1), (22.5, 0), (25, 1), (27.5, 0), (68, 2), (70.5, 0), (73, 2), (75.5, 0)]), 'steam': (58, 74, 22, 15, 2.1, [(0, 0), (33, 1), (66, 2)]), 'lids': (30, 44, 48, 20, 6.5, [(0, 0), (45, 1), (46, 2), (48, 1), (49, 0), (84, 1), (85, 2), (87, 1), (88, 0), (90, 1), (91, 2), (93, 1), (94, 0)]), 'hand': (78, 88, 26, 18, 5.3, [(0, 0), (30, 1), (33, 2), (36, 1), (39, 0), (42, 2), (45, 1), (48, 0), (52, 2), (55, 0)])}
 def desk(x,y,k):  # the monitor steps through the four product screens
     H=29*k; stops=''.join(f'{i*100/4:.3f}%,{(i+1)*100/4-.01:.3f}%{{transform:translateY({-i*H}px)}}' for i in range(4))
     s=f'<clipPath id="m"><rect x="{x+107*k}" y="{y+54*k}" width="{33*k}" height="{H}"/></clipPath><g clip-path="url(#m)"><g class="s">{img("screens",x+107*k,y+54*k,33*k,H*4)}</g></g>'
-    return s+img('nemala-desk',x,y,177*k,171*k),f'@keyframes s{{{stops}}}'
+    css=f'@keyframes s{{{stops}}}'; s+=img('nemala-body',x,y,177*k,171*k)
+    for n,(lx,ly,w,h,t,keys) in LIVE.items():
+        s+=f'<svg x="{x+lx*k}" y="{y+ly*k}" width="{w*k}" height="{h*k}" viewBox="0 0 {w} {h}"><g class="{n}">{img("nemala-"+n,0,0,w,h*3)}</g></svg>'
+        css+=f'.{n}{{animation:{n} {t}s step-end infinite}}@keyframes {n}{{'+''.join(f'{p}%{{transform:translateY({-f*h}px)}}' for p,f in keys)+'}'
+    return s,css
 def horizon_ant(w,cy,k,R=3200):
     f=lambda x:cy+6*k-10+((x-w/2)/k)**2/(2*R)*k
     d='M-30 %.0f'%f(-30)+''.join(' L%d %.0f'%(x,f(x)) for x in range(0,w+60,60))
