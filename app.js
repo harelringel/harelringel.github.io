@@ -60,6 +60,33 @@ function monitor(ps) {
   run();
 }
 
+// Lofi for the desk: silent, and not downloaded, until someone asks for it. PAD and LOOP match tools/music/build.py.
+function music() {
+  const b = $('music'), PAD = .25, LOOP = 51.2;
+  let ctx, gain, ready, on = false;
+  const load = async () => {
+    const r = await fetch('assets/lofi.mp3?v=1');
+    if (!r.ok) throw new Error(r.status);
+    const s = ctx.createBufferSource();
+    s.buffer = await ctx.decodeAudioData(await r.arrayBuffer());
+    s.loop = true; s.loopStart = PAD; s.loopEnd = PAD + LOOP;
+    s.connect(gain); s.start(0, PAD);
+  };
+  b.addEventListener('click', async () => {
+    on = !on;
+    b.setAttribute('aria-pressed', on); b.textContent = on ? 'Pause music' : 'Play music';
+    try {
+      if (!ctx) { ctx = new AudioContext(); gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination); }
+      if (on) { await ctx.resume(); await (ready ??= load()); }
+      gain.gain.setTargetAtTime(on ? .45 : 0, ctx.currentTime, on ? .5 : .12);
+      if (!on) setTimeout(() => on || ctx.suspend(), 700);
+    } catch (e) {
+      console.error('Could not play the music', e);
+      ready = null; on = false; b.setAttribute('aria-pressed', false); b.textContent = 'Music did not load. Try again';
+    }
+  });
+}
+
 // A dotted trail joins the planets, and an ant walks it as you scroll.
 function trail() {
   const box = $('system');
@@ -88,6 +115,7 @@ function trail() {
   addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(walk); } }, { passive: true });
 }
 
+music();
 fetch('resume.json?v=4').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
   $('about-body').innerHTML = about(d);
   $('system').innerHTML = list(d.products, world);
