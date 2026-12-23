@@ -56,7 +56,7 @@ def alive():
     on=a[...,3]>0; r,g,b=a[...,0],a[...,1],a[...,2]; lum=(r+g+b)/3; none=np.zeros_like(a)
     def sheet(name,box,frames):
         x0,y0,x1,y1=box; o=np.concatenate([f[y0:y1,x0:x1] for f in frames]).astype('uint8')
-        Image.fromarray(o).save(OUT/f'nemala-{name}.png',optimize=True); print(name,'at',(x0,y0),'frame',(x1-x0,y1-y0),'x',len(frames))
+        i=Image.fromarray(o); i=i.quantize(160,method=Image.Quantize.FASTOCTREE) if name=='arms' else i; i.save(OUT/f'nemala-{name}.png',optimize=True); print(name,'at',(x0,y0),'frame',(x1-x0,y1-y0),'x',len(frames))
     # antennae: everything above the cap; a twitch leans the rows further the higher they are
     ant=on&(Y<25); left=ant&(X<54); right=ant&(X>=54)
     def lean(m,amp):
@@ -99,8 +99,47 @@ def alive():
             for y in(ys.max(),ys.max()-1): f[y,x]=a[ys.max()+1+(ys.max()-y),x]
             for y in ys: f[y-2,x]=a[y,x]
         return f
-    sheet('hand',(78,88,104,106),[none,tap(92,102),tap(82,92)])
-    a[ant|st]=0; Image.fromarray(a.astype('uint8')).quantize(96,method=Image.Quantize.FASTOCTREE).save(OUT/'nemala-body.png',optimize=True)
+    # arms: full pictures of everything in this box, so a raised arm also shows what was behind it
+    B=(18,26,106,122); box=(X>=B[0])&(X<B[2])&(Y>=B[1])&(Y<B[3]); rest=a.copy(); rest[ant|st]=0; rest[~box]=0
+    over=lambda base,top:np.where(top[...,3:]>0,top,base)
+    BLUE,LIGHT,SHADE,LINE=(104,148,168,255),(122,168,186,255),(78,112,138,255),(48,54,80,255)
+    def limb(f,p,q,r,r2=None,open_end=False):   # a tapered, outlined and shaded tube from p to q
+        r2=r if r2 is None else r2; dx,dy=q[0]-p[0],q[1]-p[1]; t=np.clip(((X-p[0])*dx+(Y-p[1])*dy)/(dx*dx+dy*dy),0,1)
+        ox,oy=X-p[0]-t*dx,Y-p[1]-t*dy; dist=np.hypot(ox,oy)-(r+(r2-r)*t); side=-.6*ox-.8*oy
+        f[(dist<=1)&(f[...,3]>=0)]=LINE; f[dist<=0]=BLUE; f[(dist<=0)&(side<-r*.35)]=SHADE; f[(dist<=0)&(side>r*.45)]=LIGHT
+    def open_hand(f,cx,cy,deg):
+        import math
+        at=lambda d,l:(cx+l*math.sin(math.radians(deg+d)),cy-l*math.cos(math.radians(deg+d)))
+        for d,l in((-66,7.5),(-27,10),(-3,11),(21,10)): limb(f,at(d,2),at(d,l),1.25,1.1)
+        q=np.hypot(X-cx,Y-cy); f[(q<=4.6)&(q>3.7)&(Y>cy)]=LINE; f[q<=3.8]=BLUE; f[(q<=3.8)&(X+Y>cx+cy+2.6)]=SHADE
+    mug=on&(X>=60)&(X<=75)&(Y>=99)&(Y<=116); grip=on&(X>=46)&(X<=61)&(Y>=104)&(Y<=116)&((b>r+4)|((lum<75)&(b>=r)))|(on&(X>=56)&(X<=61)&(Y>=102)&(Y<=106))
+    def sip(dx,dy):
+        f=rest.copy()
+        for y in range(108,117):                 # shirt behind the lowered forearm and hand
+            for x in range(28,62): f[y,x]=a[118,x] if x<54 else a[118,min(x,57)]
+        f[108,28:50]=LINE
+        for y in range(99,119):                  # keyboard and table behind the mug
+            for x in range(62,76): f[y,x]=a[max(y,104),151-x]
+        f[104:119,61]=(74,40,42,255)
+        f[(X>=62)&(X<=79)&(Y>=74)&(Y<=98)]=0     # no steam without a mug
+        f[(X>=59)&(X<62)&(Y>=86)&(Y<=98)&(lum>150)]=0
+        limb(f,(47,105),(77,99),2.4,2.6)
+        f[(X>=80)&(Y<104)]=rest[(X>=80)&(Y<104)]
+        limb(f,(25,110),(47+dx,110+dy),3.4,3)    # the arm that lifts
+        for m in(mug,grip):
+            ys,xs=np.where(m); f[ys+dy,xs+dx]=a[ys,xs]
+        return f
+    def wave(elbow,hand,deg):
+        f=rest.copy(); f[(X>=77)&(X<=101)&(Y>=92)&(Y<=98)]=0
+        for y in range(92,99): f[y,84:98]=a[91,84:98]
+        f[98,84:98]=(74,40,42,255)
+        for y in range(99,104):
+            for x in range(76,102): f[y,x]=a[99,104+x%10] if y<101 else a[y+3,x]
+        limb(f,elbow,hand,2.8,2.3); open_hand(f,hand[0]+(hand[0]-elbow[0])*.12,hand[1]+(hand[1]-elbow[1])*.12,deg)
+        f[mug]=a[mug]; return f
+    arms=[rest,over(rest,tap(92,102)),over(rest,tap(82,92)),sip(-7,-13),sip(-14,-26),wave((75,100),(86,82),14),wave((75,100),(86,68),-12),wave((75,100),(89,68),22)]
+    sheet('arms',B,arms)
+    a[ant|st|box]=0; Image.fromarray(a.astype('uint8')).quantize(96,method=Image.Quantize.FASTOCTREE).save(OUT/'nemala-body.png',optimize=True)
 
 # ---------- planets ----------
 def noise(x,y,z,seed):
